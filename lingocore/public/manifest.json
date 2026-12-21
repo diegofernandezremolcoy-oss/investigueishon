@@ -1,0 +1,10 @@
+{
+  "name": "LingoCore — Entrenador Personal de Inglés",
+  "short_name": "LingoCore",
+  "description": "Entrenador personal de inglés local-first basado en evidencia SLA, Cuatro Pilares de Paul Nation y FSRS.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#0f172a",
+  "icons": []
+}

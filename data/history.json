@@ -1,0 +1,132 @@
+{
+  "jeans-azul-hombre": [
+    {
+      "at": "2026-12-21T19:35:47.558Z",
+      "minPrice": 12590,
+      "avgPrice": 41443,
+      "medianPrice": 44090,
+      "count": 106
+    },
+    {
+      "at": "2026-12-21T19:50:57.037Z",
+      "minPrice": 12590,
+      "avgPrice": 41443,
+      "medianPrice": 44090,
+      "count": 106
+    },
+    {
+      "at": "2026-12-21T20:06:04.176Z",
+      "minPrice": 12590,
+      "avgPrice": 41424,
+      "medianPrice": 44090,
+      "count": 106
+    },
+    {
+      "at": "2026-12-21T21:00:48.292Z",
+      "minPrice": 12590,
+      "avgPrice": 41443,
+      "medianPrice": 44090,
+      "count": 106
+    },
+    {
+      "at": "2026-12-21T21:15:56.091Z",
+      "minPrice": 12590,
+      "avgPrice": 41259,
+      "medianPrice": 44090,
+      "count": 106
+    },
+    {
+      "at": "2026-12-21T22:18:49.954Z",
+      "minPrice": 12590,
+      "avgPrice": 41290,
+      "medianPrice": 44090,
+      "count": 105
+    },
+    {
+      "at": "2026-12-21T22:33:57.087Z",
+      "minPrice": 12590,
+      "avgPrice": 41552,
+      "medianPrice": 44090,
+      "count": 105
+    },
+    {
+      "at": "2026-12-21T22:53:01.474Z",
+      "minPrice": 12590,
+      "avgPrice": 41533,
+      "medianPrice": 44090,
+      "count": 105
+    },
+    {
+      "at": "2026-12-21T23:40:02.036Z",
+      "minPrice": 12590,
+      "avgPrice": 41290,
+      "medianPrice": 44090,
+      "count": 105
+    }
+  ],
+  "zapatillas-calle": [
+    {
+      "at": "2026-12-21T19:35:50.500Z",
+      "minPrice": 9990,
+      "avgPrice": 35080,
+      "medianPrice": 29990,
+      "count": 184
+    },
+    {
+      "at": "2026-12-21T19:51:00.446Z",
+      "minPrice": 9990,
+      "avgPrice": 35080,
+      "medianPrice": 29990,
+      "count": 184
+    },
+    {
+      "at": "2026-12-21T20:06:06.968Z",
+      "minPrice": 9990,
+      "avgPrice": 35080,
+      "medianPrice": 29990,
+      "count": 184
+    },
+    {
+      "at": "2026-12-21T21:00:51.948Z",
+      "minPrice": 9990,
+      "avgPrice": 35188,
+      "medianPrice": 29990,
+      "count": 184
+    },
+    {
+      "at": "2026-12-21T21:15:59.113Z",
+      "minPrice": 9990,
+      "avgPrice": 35608,
+      "medianPrice": 29990,
+      "count": 185
+    },
+    {
+      "at": "2026-12-21T22:18:53.164Z",
+      "minPrice": 9990,
+      "avgPrice": 35573,
+      "medianPrice": 29990,
+      "count": 185
+    },
+    {
+      "at": "2026-12-21T22:34:00.131Z",
+      "minPrice": 9990,
+      "avgPrice": 35090,
+      "medianPrice": 29990,
+      "count": 185
+    },
+    {
+      "at": "2026-12-21T22:53:04.349Z",
+      "minPrice": 9990,
+      "avgPrice": 35068,
+      "medianPrice": 29990,
+      "count": 185
+    },
+    {
+      "at": "2026-12-21T23:40:03.645Z",
+      "minPrice": 9990,
+      "avgPrice": 35283,
+      "medianPrice": 29990,
+      "count": 185
+    }
+  ]
+}

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cotizador Chile — Panel en Vivo</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo-dot" id="liveDot"></div>
+        <div>
+          <h1>Cotizador Chile <span class="badge-live">EN VIVO</span></h1>
+          <p class="subtitle">Comparador automático en tiendas chilenas (Falabella, Paris, ABC, Hites, Levi's CL, Ferouch, The Line, Reebok CL, Block Store, Lippi y más)</p>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="status-pill" id="statusPill">
+          <span id="lastUpdateText">Cargando...</span>
+          <span class="sep">•</span>
+          <span id="countdownText">Próxima: --:--</span>
+        </div>
+
+        <label class="interval-box" title="Frecuencia de actualización automática">
+          <span>Cada</span>
+          <select id="intervalSelect">
+            <option value="5">5 min</option>
+            <option value="15" selected>15 min</option>
+            <option value="30">30 min</option>
+            <option value="60">60 min</option>
+          </select>
+        </label>
+
+        <button id="toggleAutoBtn" class="btn btn-ghost" title="Pausar o reanudar actualización automática">
+          Auto: ON
+        </button>
+
+        <button id="refreshBtn" class="btn btn-primary">
+          ↻ Actualizar ahora
+        </button>
+      </div>
+    </header>
+
+    <nav class="tabs-bar" id="tabsBar">
+      <!-- Tabs injected by app.js -->
+    </nav>
+
+    <main id="mainContent">
+      <section class="kpis" id="kpiGrid"></section>
+
+      <section class="store-strip" id="storeStrip"></section>
+
+      <section class="history-card" id="historyCard" style="display:none;">
+        <div class="section-head">
+          <h2>Evolución de precios (Historial de actualizaciones)</h2>
+          <span class="muted" id="historyMeta"></span>
+        </div>
+        <div id="historyChart"></div>
+      </section>
+
+      <section class="toolbar">
+        <div class="toolbar-left">
+          <input type="search" id="searchInput" placeholder="Filtrar por marca o modelo (ej. Levi's, Puma, Nike)..." />
+          <select id="storeFilter">
+            <option value="ALL">Todas las tiendas</option>
+          </select>
+          <select id="sortSelect">
+            <option value="price_asc">Menor precio primero</option>
+            <option value="discount_desc">Mayor descuento primero</option>
+            <option value="price_desc">Mayor precio primero</option>
+          </select>
+          <label class="checkbox-pill">
+            <input type="checkbox" id="onlyDealsCheck" />
+            <span>Solo ofertas</span>
+          </label>
+        </div>
+        <div class="toolbar-right">
+          <span id="resultCount" class="muted">0 productos</span>
+        </div>
+      </section>
+
+      <section class="direct-links" id="directLinks"></section>
+
+      <section class="products-grid" id="productsGrid"></section>
+    </main>
+  </div>
+
+  <!-- Modal para agregar producto -->
+  <div class="modal-backdrop" id="addModal" style="display:none;">
+    <div class="modal">
+      <h3>Agregar producto al panel</h3>
+      <p class="muted">Se cotizará automáticamente junto al resto en cada actualización.</p>
+      <form id="addForm">
+        <label>
+          Nombre / búsqueda
+          <input type="text" id="newProductInput" placeholder="Ej: polerón negro hombre, chaqueta jeans..." required />
+        </label>
+        <div class="modal-actions">
+          <button type="button" id="cancelModalBtn" class="btn btn-ghost">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="submitAddBtn">Agregar y cotizar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
