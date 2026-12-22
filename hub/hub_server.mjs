@@ -196,14 +196,17 @@ const PROJECTS = [
   },
   {
     id: 'sincro',
-    name: 'Sincro',
+    name: 'SINCRO (Bienestar Acústico)',
     category: 'productividad',
-    description: 'Herramienta web local de sincronización de datos entre tus paneles.',
+    description: 'Espacio privado de bienestar acústico, relajación y autoregistro (PWA local en puerto 8791).',
     dir: path.join(UDEC_HERR, 'sincro'),
-    entryFile: path.join(UDEC_HERR, 'sincro', 'index.html'),
-    kind: 'html',
-    stack: ['HTML/JS', 'Productividad'],
-    linksTo: ['objetivos', 'panel-udec'],
+    entryFile: path.join(UDEC_HERR, 'sincro', 'servidor.py'),
+    launchBat: path.join(UDEC_HERR, 'sincro', 'Abrir SINCRO.bat'),
+    port: 8791,
+    url: 'http://127.0.0.1:8791/',
+    kind: 'server',
+    stack: ['Python', 'Vite PWA', 'Audio'],
+    linksTo: ['objetivos', 'spotify-tool', 'temporizador'],
   },
   {
     id: 'spotify-tool',
@@ -212,9 +215,10 @@ const PROJECTS = [
     description: 'Panel/herramienta local de Spotify para acompañar sesiones de estudio.',
     dir: path.join(UDEC_HERR, 'spotify'),
     entryFile: path.join(UDEC_HERR, 'spotify', 'index.html'),
+    secondaryBat: path.join(UDEC_HERR, 'spotify', 'Sincronizar Spotify.bat'),
     kind: 'html',
-    stack: ['HTML/JS', 'Audio'],
-    linksTo: ['temporizador', 'jarvis'],
+    stack: ['HTML/JS', 'Python', 'Audio'],
+    linksTo: ['temporizador', 'sincro', 'jarvis'],
   },
   // ---- IA y Rutinas ----
   {
@@ -376,12 +380,20 @@ async function inspectProjects() {
 }
 
 function launchTarget(fileOrUrl, cwd) {
-  // Uses Windows cmd start safely via argument array without shell string interpolation
-  const child = spawn('cmd.exe', ['/c', 'start', '', fileOrUrl], {
-    cwd: cwd && fs.existsSync(cwd) ? cwd : undefined,
+  // Use PowerShell Start-Process with env vars for full Unicode support ("Resúmenes") and zero shell escaping issues
+  const hasCwd = Boolean(cwd && fs.existsSync(cwd));
+  const cmd = hasCwd
+    ? 'Start-Process -FilePath $env:HUB_TARGET -WorkingDirectory $env:HUB_CWD'
+    : 'Start-Process -FilePath $env:HUB_TARGET';
+  const child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', cmd], {
+    env: {
+      ...process.env,
+      HUB_TARGET: fileOrUrl,
+      ...(hasCwd ? { HUB_CWD: cwd } : {}),
+    },
     detached: true,
     stdio: 'ignore',
-    windowsHide: false,
+    windowsHide: true,
   });
   child.unref();
 }
