@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { quoteCategory, loadJsonFile, saveJsonFile } from './scraper.mjs';
+import { assertSafeOutboundUrl } from './http_client.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -15,23 +16,31 @@ const PORT = Number(process.env.PORT || 3456);
 const DEFAULT_CONFIG = {
   intervalMinutes: 15,
   autoRefresh: true,
+  ntfyTopic: '',
   categories: [
     {
       id: 'jeans-azul-hombre',
       label: 'Jeans Azul Hombre',
+      profile: 'retail',
+      targetPrice: null,
       queries: ['jeans azul hombre', 'jeans hombre azul'],
       excludeKeywords: ['mujer', 'dama', 'nino', 'nina', 'infantil', 'bebe', 'kids', 'girl', 'boy', 'maternal', 'juvenil'],
       vtexStores: [
         { name: "Levi's Chile", url: 'https://www.levi.cl', query: 'jeans hombre azul' },
         { name: 'Ferouch', url: 'https://www.ferouch.cl', query: 'jeans azul' },
+        { name: "O'Neill Chile", url: 'https://www.oneill.cl', query: 'jeans hombre' },
       ],
       shopifyStores: [
+        { name: 'Lee Chile', url: 'https://www.leejeans.cl', query: 'jeans hombre azul' },
+        { name: 'Wrangler Chile', url: 'https://www.wrangler.cl', query: 'jeans hombre azul' },
         { name: 'Lippi', url: 'https://www.lippioutdoor.com', query: 'pantalon jeans hombre' },
       ],
     },
     {
       id: 'zapatillas-calle',
       label: 'Zapatillas de Calle',
+      profile: 'retail',
+      targetPrice: null,
       queries: ['zapatillas urbanas', 'zapatillas de calle'],
       vtexStores: [
         { name: 'The Line', url: 'https://www.theline.cl', query: 'zapatillas urbanas' },
@@ -40,6 +49,7 @@ const DEFAULT_CONFIG = {
       shopifyStores: [
         { name: 'Block Store', url: 'https://www.blockstore.cl', query: 'zapatillas' },
         { name: 'Lippi', url: 'https://www.lippioutdoor.com', query: 'zapatillas' },
+        { name: 'Kaya Unite', url: 'https://www.kayaunite.com', query: 'zapatillas' },
       ],
     },
   ],
@@ -61,6 +71,35 @@ let history = loadJsonFile(HISTORY_FILE, {});
 let isRefreshing = false;
 let nextRefreshAt = null;
 let refreshTimer = null;
+const lastAlertedPrice = new Map();
+
+async function maybeSendNtfyAlert(cat, res) {
+  const topic = String(state.config.ntfyTopic || '').trim();
+  const target = Number(cat.targetPrice || 0);
+  const cheapest = res?.stats?.cheapestItem;
+  if (!topic || !/^[a-zA-Z0-9_-]{3,64}$/.test(topic) || !target || !cheapest) return;
+  if (cheapest.price > target) return;
+
+  const prev = lastAlertedPrice.get(cat.id);
+  if (prev !== undefined && cheapest.price >= prev) return;
+  lastAlertedPrice.set(cat.id, cheapest.price);
+
+  try {
+    await fetch(`https://ntfy.sh/${encodeURIComponent(topic)}`, {
+      method: 'POST',
+      headers: {
+        Title: `Meta alcanzada: ${cat.label} a $${cheapest.price.toLocaleString('es-CL')}`,
+        Priority: 'high',
+        Tags: 'shopping,money_with_wings',
+        Click: cheapest.url,
+      },
+      body: `${cheapest.title} en ${cheapest.store} bajó a $${cheapest.price.toLocaleString('es-CL')} (meta: $${target.toLocaleString('es-CL')}).`,
+      signal: AbortSignal.timeout(6000),
+    });
+  } catch (err) {
+    console.warn(`[ntfy] No se pudo enviar alerta: ${err.message}`);
+  }
+}
 
 async function refreshAll(reason = 'auto') {
   if (isRefreshing) return;
@@ -73,6 +112,7 @@ async function refreshAll(reason = 'auto') {
       try {
         const res = await quoteCategory(cat);
         updatedResults[cat.id] = res;
+        await maybeSendNtfyAlert(cat, res);
 
         // Append history point (keep last 48 snapshots per category)
         if (!Array.isArray(history[cat.id])) history[cat.id] = [];
@@ -224,6 +264,13 @@ const server = http.createServer(async (req, res) => {
       if (typeof body.autoRefresh === 'boolean') {
         state.config.autoRefresh = body.autoRefresh;
       }
+      if (typeof body.ntfyTopic === 'string') {
+        const cleanTopic = body.ntfyTopic.trim();
+        if (cleanTopic && !/^[a-zA-Z0-9_-]{3,64}$/.test(cleanTopic)) {
+          return sendJson(res, 400, { error: 'El tópico ntfy solo admite letras, números, guiones y guion bajo (3-64 caracteres).' });
+        }
+        state.config.ntfyTopic = cleanTopic;
+      }
       saveJsonFile(STATE_FILE, state);
       scheduleNextRefresh();
       return sendJson(res, 200, { ok: true, config: state.config, nextRefreshAt });
@@ -243,7 +290,35 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 409, { error: 'Ese producto ya está en el panel.' });
       }
 
-      const newCat = { id, label, queries };
+      const allowedProfiles = new Set(['auto', 'retail', 'tech', 'supermarket', 'all']);
+      const profile = allowedProfiles.has(body.profile) ? body.profile : 'auto';
+
+      const customStores = [];
+      const rawCustomUrl = String(body.customUrl || '').trim();
+      if (rawCustomUrl) {
+        const probeUrl = rawCustomUrl.replace(/\{q\}/g, 'test');
+        try {
+          const parsed = assertSafeOutboundUrl(probeUrl);
+          customStores.push({
+            name: String(body.customStoreName || '').trim() || parsed.hostname.replace(/^www\./, ''),
+            url: rawCustomUrl,
+          });
+        } catch (err) {
+          return sendJson(res, 400, { error: `URL personalizada bloqueada por seguridad: ${err.message}` });
+        }
+      }
+
+      const targetPrice =
+        body.targetPrice && Number(body.targetPrice) > 0 ? Math.round(Number(body.targetPrice)) : null;
+
+      const newCat = {
+        id,
+        label,
+        queries,
+        profile,
+        targetPrice,
+        ...(customStores.length ? { customStores } : {}),
+      };
       state.config.categories.push(newCat);
       saveJsonFile(STATE_FILE, state);
 
@@ -266,6 +341,19 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 201, { ok: true, category: newCat, result: quoted });
     }
 
+    if (pathname.startsWith('/api/categories/') && pathname.endsWith('/target') && req.method === 'POST') {
+      const id = decodeURIComponent(pathname.replace('/api/categories/', '').replace(/\/target$/, ''));
+      const cat = state.config.categories.find((c) => c.id === id);
+      if (!cat) return sendJson(res, 404, { error: 'Categoría no encontrada.' });
+      const body = await readBody(req);
+      const val = Number(body.targetPrice || 0);
+      cat.targetPrice = val > 0 ? Math.round(val) : null;
+      lastAlertedPrice.delete(cat.id);
+      saveJsonFile(STATE_FILE, state);
+      if (state.results[id]) await maybeSendNtfyAlert(cat, state.results[id]);
+      return sendJson(res, 200, { ok: true, category: cat });
+    }
+
     if (pathname.startsWith('/api/categories/') && req.method === 'DELETE') {
       const id = decodeURIComponent(pathname.replace('/api/categories/', ''));
       if (state.config.categories.length <= 1) {
@@ -284,7 +372,7 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, () => {
+server.listen(PORT, '127.0.0.1', () => {
   console.log(`\n🚀 Panel de Cotizaciones Chile corriendo en: http://localhost:${PORT}\n`);
   // Fetch initial data on startup if empty or older than 5 minutes
   const ageMs = state.lastUpdatedAt ? Date.now() - new Date(state.lastUpdatedAt).getTime() : Infinity;

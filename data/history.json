@@ -62,6 +62,27 @@
       "avgPrice": 41290,
       "medianPrice": 44090,
       "count": 105
+    },
+    {
+      "at": "2026-12-21T23:55:06.360Z",
+      "minPrice": 12590,
+      "avgPrice": 41271,
+      "medianPrice": 44090,
+      "count": 105
+    },
+    {
+      "at": "2026-12-22T00:42:24.437Z",
+      "minPrice": 12590,
+      "avgPrice": 42974,
+      "medianPrice": 44990,
+      "count": 97
+    },
+    {
+      "at": "2026-12-22T01:43:04.558Z",
+      "minPrice": 12590,
+      "avgPrice": 41533,
+      "medianPrice": 44090,
+      "count": 105
     }
   ],
   "zapatillas-calle": [
@@ -127,6 +148,27 @@
       "avgPrice": 35283,
       "medianPrice": 29990,
       "count": 185
+    },
+    {
+      "at": "2026-12-21T23:55:08.996Z",
+      "minPrice": 9990,
+      "avgPrice": 35253,
+      "medianPrice": 29990,
+      "count": 191
+    },
+    {
+      "at": "2026-12-22T00:42:27.947Z",
+      "minPrice": 9990,
+      "avgPrice": 35239,
+      "medianPrice": 29990,
+      "count": 192
+    },
+    {
+      "at": "2026-12-22T01:43:06.152Z",
+      "minPrice": 9990,
+      "avgPrice": 34963,
+      "medianPrice": 29990,
+      "count": 192
     }
   ]
 }

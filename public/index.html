@@ -13,7 +13,7 @@
         <div class="logo-dot" id="liveDot"></div>
         <div>
           <h1>Cotizador Chile <span class="badge-live">EN VIVO</span></h1>
-          <p class="subtitle">Comparador automático en tiendas chilenas (Falabella, Paris, ABC, Hites, Levi's CL, Ferouch, The Line, Reebok CL, Block Store, Lippi y más)</p>
+          <p class="subtitle">Comparador automático en retail, tecnología y supermercados de Chile (Falabella Directo, SoloTodo 130+ tiendas, Jumbo, Santa Isabel, Knasta, Hites, VTEX y Shopify)</p>
         </div>
       </div>
 
@@ -36,6 +36,10 @@
 
         <button id="toggleAutoBtn" class="btn btn-ghost" title="Pausar o reanudar actualización automática">
           Auto: ON
+        </button>
+
+        <button id="ntfyBtn" class="btn btn-ghost" title="Configurar alertas push gratuitas en tu celular vía ntfy.sh">
+          🔔 Alertas
         </button>
 
         <button id="refreshBtn" class="btn btn-primary">
@@ -76,6 +80,15 @@
             <input type="checkbox" id="onlyDealsCheck" />
             <span>Solo ofertas</span>
           </label>
+          <label class="checkbox-pill" title="Agrupa el mismo modelo vendido en distintas tiendas bajo su precio más bajo">
+            <input type="checkbox" id="groupModelsCheck" />
+            <span>Agrupar mismo modelo</span>
+          </label>
+          <div class="target-box" title="Destaca y alerta cuando un producto baje de este monto en CLP">
+            <span>🎯 Meta $</span>
+            <input type="number" id="targetPriceInput" min="0" step="1000" placeholder="Ej: 25000" />
+            <button type="button" id="saveTargetBtn" class="btn btn-ghost btn-sm">Fijar</button>
+          </div>
         </div>
         <div class="toolbar-right">
           <span id="resultCount" class="muted">0 productos</span>
@@ -96,7 +109,25 @@
       <form id="addForm">
         <label>
           Nombre / búsqueda
-          <input type="text" id="newProductInput" placeholder="Ej: polerón negro hombre, chaqueta jeans..." required />
+          <input type="text" id="newProductInput" placeholder="Ej: audífonos sony, café en grano, polerón negro..." required />
+        </label>
+        <label>
+          Rubro / Conectores (1.1)
+          <select id="newProfileSelect" class="modal-input">
+            <option value="auto" selected>Automático (detecta rubro)</option>
+            <option value="retail">Multitiendas, Vestuario y Calzado</option>
+            <option value="tech">Tecnología y Electro (SoloTodo 130+ tiendas + Retail)</option>
+            <option value="supermarket">Supermercados (Jumbo, Santa Isabel, Tottus, Lider)</option>
+            <option value="all">Todos los conectores a la vez</option>
+          </select>
+        </label>
+        <label>
+          Precio meta opcional en CLP (para alertas de bajada)
+          <input type="number" id="newTargetPriceInput" min="0" step="1000" placeholder="Opcional: ej. 25000" />
+        </label>
+        <label>
+          URL de tienda extra opcional (Extractor JSON-LD / Microdata 1.2)
+          <input type="url" id="newCustomUrlInput" placeholder="Opcional: https://tienda.cl/search?q={q}" />
         </label>
         <div class="modal-actions">
           <button type="button" id="cancelModalBtn" class="btn btn-ghost">Cancelar</button>

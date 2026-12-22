@@ -16,6 +16,16 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
+function safeHref(rawUrl) {
+  try {
+    const u = new URL(String(rawUrl || ''), window.location.origin);
+    if (u.protocol === 'https:' || u.protocol === 'http:') return escapeHtml(u.toString());
+  } catch {
+    // Block malformed or javascript:/data: URLs
+  }
+  return '#';
+}
+
 async function fetchQuotes() {
   const res = await fetch('/api/quotes');
   appState = await res.json();
@@ -31,6 +41,9 @@ function renderAll() {
   // Header controls
   $('intervalSelect').value = String(appState.config.intervalMinutes || 15);
   $('toggleAutoBtn').textContent = appState.config.autoRefresh ? 'Auto: ON' : 'Auto: PAUSA';
+  if ($('ntfyBtn')) {
+    $('ntfyBtn').textContent = appState.config.ntfyTopic ? `🔔 ${appState.config.ntfyTopic}` : '🔔 Alertas';
+  }
   $('liveDot').classList.toggle('loading', Boolean(appState.isRefreshing));
   $('refreshBtn').disabled = Boolean(appState.isRefreshing);
   $('refreshBtn').textContent = appState.isRefreshing ? 'Actualizando...' : '↻ Actualizar ahora';
@@ -102,17 +115,24 @@ function renderActiveCategory() {
     return;
   }
 
+  const activeCat = (appState.config.categories || []).find((c) => c.id === activeCategoryId);
+  const targetPrice = activeCat?.targetPrice || null;
+  if ($('targetPriceInput')) {
+    $('targetPriceInput').value = targetPrice ? String(targetPrice) : '';
+  }
+
   const { stats, products, directLinks } = data;
+  const underTargetCount = targetPrice ? products.filter((p) => p.price <= targetPrice).length : 0;
 
   // KPIs
   const cheapest = stats.cheapestItem;
   const bestDeal = stats.bestDeal;
   $('kpiGrid').innerHTML = `
     <div class="kpi">
-      <div class="kpi-label">Precio más bajo</div>
+      <div class="kpi-label">Precio más bajo${targetPrice && stats.minPrice <= targetPrice ? ' · 🎯 ¡Meta cumplida!' : ''}</div>
       <div class="kpi-value green">${formatCLP(stats.minPrice)}</div>
       <div class="kpi-sub">
-        ${cheapest ? `${escapeHtml(cheapest.store)} · <a href="${escapeHtml(cheapest.url)}" target="_blank" rel="noopener">${escapeHtml(cheapest.title)}</a>` : 'Sin datos'}
+        ${cheapest ? `${escapeHtml(cheapest.store)} · <a href="${safeHref(cheapest.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(cheapest.title)}</a>` : 'Sin datos'}
       </div>
     </div>
     <div class="kpi">
@@ -124,13 +144,13 @@ function renderActiveCategory() {
       <div class="kpi-label">Mejor oportunidad</div>
       <div class="kpi-value amber">${bestDeal?.discountPct ? `-${bestDeal.discountPct}%` : formatCLP(bestDeal?.price)}</div>
       <div class="kpi-sub">
-        ${bestDeal ? `${formatCLP(bestDeal.price)} en ${escapeHtml(bestDeal.store)} · <a href="${escapeHtml(bestDeal.url)}" target="_blank" rel="noopener">${escapeHtml(bestDeal.title)}</a>` : '—'}
+        ${bestDeal ? `${formatCLP(bestDeal.price)} en ${escapeHtml(bestDeal.store)} · <a href="${safeHref(bestDeal.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(bestDeal.title)}</a>` : '—'}
       </div>
     </div>
     <div class="kpi">
       <div class="kpi-label">Cobertura actual</div>
       <div class="kpi-value">${stats.count}</div>
-      <div class="kpi-sub">${stats.stores.length} tiendas activas monitoreadas</div>
+      <div class="kpi-sub">${stats.stores.length} tiendas${stats.multiStoreGroups ? ` · ${stats.multiStoreGroups} modelos multi-tienda` : ''}${targetPrice ? ` · ${underTargetCount} bajo meta` : ''}</div>
     </div>
   `;
 
@@ -172,7 +192,7 @@ function renderActiveCategory() {
   $('directLinks').innerHTML =
     `<span>Abrir búsqueda directa en:</span>` +
     (directLinks || [])
-      .map((l) => `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener">${escapeHtml(l.store)} ↗</a>`)
+      .map((l) => `<a href="${safeHref(l.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(l.store)} ↗</a>`)
       .join('');
 
   renderHistoryChart(appState.history?.[activeCategoryId] || []);
@@ -223,8 +243,12 @@ function renderProducts(allProducts) {
   const store = $('storeFilter').value;
   const sort = $('sortSelect').value;
   const onlyDeals = $('onlyDealsCheck').checked;
+  const groupModels = $('groupModelsCheck')?.checked || false;
+  const activeCat = (appState?.config?.categories || []).find((c) => c.id === activeCategoryId);
+  const targetPrice = activeCat?.targetPrice || null;
 
   let list = allProducts.filter((p) => {
+    if (groupModels && store === 'ALL' && p.multiStoreCount > 1 && !p.isClusterLeader) return false;
     if (store !== 'ALL' && p.store !== store) return false;
     if (onlyDeals && !(p.discountPct > 0 || p.state === 'OPPORTUNITY' || p.isBestPrice)) return false;
     if (q) {
@@ -248,26 +272,41 @@ function renderProducts(allProducts) {
   $('productsGrid').innerHTML = list
     .map(
       (p) => `
-      <article class="card">
+      <article class="card ${targetPrice && p.price <= targetPrice ? 'card-target-hit' : ''}">
         <div class="card-img-wrap">
           <span class="store-tag">${escapeHtml(p.store)}</span>
           ${p.discountPct ? `<span class="discount-tag">-${p.discountPct}%</span>` : ''}
-          ${p.isBestPrice ? `<span class="best-tag">★ Mejor precio</span>` : ''}
-          ${p.image ? `<img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.title)}" loading="lazy" />` : '<span class="muted">Sin imagen</span>'}
+          ${targetPrice && p.price <= targetPrice ? `<span class="best-tag">🎯 Bajo meta</span>` : p.isBestPrice ? `<span class="best-tag">★ Mejor precio</span>` : ''}
+          ${p.image ? `<img src="${safeHref(p.image)}" alt="${escapeHtml(p.title)}" loading="lazy" />` : '<span class="muted">Sin imagen</span>'}
         </div>
         <div class="card-body">
-          <div class="card-brand">${escapeHtml(p.brand || p.store)}</div>
+          <div class="card-brand">${escapeHtml(p.brand || p.store)}${p.source && !p.source.startsWith(p.store) ? ` · <span class="source-hint">vía ${escapeHtml(p.source)}</span>` : ''}</div>
           <h3 class="card-title" title="${escapeHtml(p.title)}">${escapeHtml(p.title)}</h3>
           <div class="price-row">
             <span class="price-now">${formatCLP(p.price)}</span>
             ${p.habitualPrice && p.habitualPrice > p.price ? `<span class="price-old">${formatCLP(p.habitualPrice)}</span>` : ''}
           </div>
           <div class="price-extra">
-            ${p.cardPrice && p.internetPrice && p.cardPrice !== p.internetPrice ? `Tarjeta: ${formatCLP(p.cardPrice)} · Normal: ${formatCLP(p.internetPrice)}` : p.state === 'OPPORTUNITY' ? 'Oportunidad vs precio habitual' : '&nbsp;'}
+            ${p.cardPrice && p.internetPrice && p.cardPrice !== p.internetPrice ? `Oferta/Tarjeta: ${formatCLP(p.cardPrice)} · Normal: ${formatCLP(p.internetPrice)}` : p.state === 'OPPORTUNITY' ? 'Oportunidad vs precio habitual' : '&nbsp;'}
           </div>
+          ${
+            Array.isArray(p.otherStores) && p.otherStores.length
+              ? `<div class="multistore-box">
+                  <span class="ms-label">También en ${p.otherStores.length} ${p.otherStores.length === 1 ? 'tienda' : 'tiendas'}${p.multiStoreSavings ? ` (ahorras hasta ${formatCLP(p.multiStoreSavings)})` : ''}:</span>
+                  <div class="ms-links">
+                    ${p.otherStores
+                      .map(
+                        (o) =>
+                          `<a href="${safeHref(o.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(o.store)} ${formatCLP(o.price)}</a>`
+                      )
+                      .join('')}
+                  </div>
+                </div>`
+              : ''
+          }
           <div class="card-footer">
             <span class="rating">${p.rating ? `★ ${p.rating.toFixed(1)} (${p.ratingCount})` : ''}</span>
-            <a class="link-btn" href="${escapeHtml(p.url)}" target="_blank" rel="noopener">Ver en tienda →</a>
+            <a class="link-btn" href="${safeHref(p.url)}" target="_blank" rel="noopener noreferrer">Ver en tienda →</a>
           </div>
         </div>
       </article>
@@ -311,12 +350,46 @@ $('toggleAutoBtn').addEventListener('click', () => {
   updateConfig({ autoRefresh: !appState?.config?.autoRefresh });
 });
 
-['searchInput', 'storeFilter', 'sortSelect', 'onlyDealsCheck'].forEach((id) => {
-  $(id).addEventListener('input', () => {
+['searchInput', 'storeFilter', 'sortSelect', 'onlyDealsCheck', 'groupModelsCheck'].forEach((id) => {
+  const el = $(id);
+  if (!el) return;
+  el.addEventListener('input', () => {
     const prods = appState?.results?.[activeCategoryId]?.products || [];
     renderProducts(prods);
   });
 });
+
+if ($('saveTargetBtn')) {
+  $('saveTargetBtn').addEventListener('click', async () => {
+    if (!activeCategoryId) return;
+    const raw = Number($('targetPriceInput')?.value || 0);
+    await fetch(`/api/categories/${encodeURIComponent(activeCategoryId)}/target`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ targetPrice: raw > 0 ? raw : null }),
+    });
+    await fetchQuotes();
+  });
+}
+
+if ($('ntfyBtn')) {
+  $('ntfyBtn').addEventListener('click', async () => {
+    const cur = appState?.config?.ntfyTopic || '';
+    const next = window.prompt(
+      'Ingresa tu tópico secreto de ntfy.sh para recibir alertas push gratis en el celular cuando una prenda baje de tu Precio Meta (déjalo vacío para desactivar):\n\nEjemplo: cotizador-diego-cl',
+      cur
+    );
+    if (next === null) return;
+    const res = await fetch('/api/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ntfyTopic: next.trim() }),
+    });
+    const data = await res.json();
+    if (!res.ok) alert(data.error || 'Tópico inválido');
+    else await fetchQuotes();
+  });
+}
 
 $('cancelModalBtn').addEventListener('click', () => {
   $('addModal').style.display = 'none';
@@ -325,6 +398,9 @@ $('cancelModalBtn').addEventListener('click', () => {
 $('addForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const label = $('newProductInput').value.trim();
+  const profile = $('newProfileSelect')?.value || 'auto';
+  const customUrl = ($('newCustomUrlInput')?.value || '').trim();
+  const targetPrice = Number($('newTargetPriceInput')?.value || 0) || null;
   if (!label) return;
   $('submitAddBtn').disabled = true;
   $('submitAddBtn').textContent = 'Cotizando...';
@@ -332,7 +408,7 @@ $('addForm').addEventListener('submit', async (e) => {
     const res = await fetch('/api/categories', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ label }),
+      body: JSON.stringify({ label, profile, customUrl, targetPrice }),
     });
     const data = await res.json();
     if (!res.ok) {
@@ -340,6 +416,9 @@ $('addForm').addEventListener('submit', async (e) => {
     } else {
       activeCategoryId = data.category.id;
       $('newProductInput').value = '';
+      if ($('newCustomUrlInput')) $('newCustomUrlInput').value = '';
+      if ($('newTargetPriceInput')) $('newTargetPriceInput').value = '';
+      if ($('newProfileSelect')) $('newProfileSelect').value = 'auto';
       $('addModal').style.display = 'none';
       await fetchQuotes();
     }

@@ -1,6 +1,10 @@
 # Cotizador Chile — Panel en Vivo
 
-Panel web local que cotiza productos en tiendas chilenas (Falabella, Paris, ABC, Hites, Mercado Libre y más a través de Knasta + consulta directa a Hites) y se actualiza automáticamente cada cierto tiempo.
+Panel web local que cotiza productos en tiendas, tecnología y supermercados de Chile:
+- **Retail y Vestuario**: Falabella Directo (`__NEXT_DATA__` con precios CMR/Internet/Normal), Knasta (Paris, Ripley, ABC, Mercado Libre, Dafiti, Lider), Hites Directo, Bata CL, VTEX Chile (Levi's, Ferouch, The Line, Reebok) y Shopify Chile (Block Store, Lippi, Kaya Unite).
+- **Tecnología y Electro**: Conector al ecosistema **SoloTodo** (130+ tiendas chilenas activas como PC Factory, SP Digital, Winpy, Centrale, Ripley, Paris, Abcdin, etc.).
+- **Supermercados**: Conectores directos a **Jumbo** y **Santa Isabel** + Tottus/Lider.
+- **Extractor universal y seguridad**: Motor `JSON-LD` / `Microdata` / `OpenGraph` sin dependencias de terceros, con cliente HTTP resiliente y protección anti-SSRF y anti-XSS.
 
 ## Cómo iniciar
 
