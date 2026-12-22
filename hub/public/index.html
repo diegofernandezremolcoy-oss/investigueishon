@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hub de Proyectos — Mapa Visual y Lanzador</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-orb"></div>
+        <div>
+          <h1>Hub de Proyectos <span class="badge">LOCAL · 1 CLIC</span></h1>
+          <p class="subtitle">Mapa interactivo estilo Graphify + lanzador unificado de tus proyectos en Cotizar y UdeC</p>
+        </div>
+      </div>
+
+      <div class="top-controls">
+        <div class="search-wrap">
+          <input type="search" id="searchInput" placeholder="Buscar proyecto, stack o tema (Ctrl+K)..." />
+        </div>
+        <div class="view-toggle" role="group" aria-label="Vista">
+          <button type="button" class="vt-btn active" data-mode="split">Grafo + Tarjetas</button>
+          <button type="button" class="vt-btn" data-mode="graph">Solo Grafo</button>
+          <button type="button" class="vt-btn" data-mode="cards">Solo Tarjetas</button>
+        </div>
+        <button type="button" id="rescanBtn" class="btn btn-primary">↻ Re-escanear</button>
+      </div>
+    </header>
+
+    <section class="stats-bar" id="statsBar"></section>
+
+    <nav class="cat-bar" id="catBar"></nav>
+
+    <section class="graph-stage" id="graphStage">
+      <div class="canvas-wrap">
+        <canvas id="graphCanvas"></canvas>
+        <div class="graph-hint">Arrastra nodos · Rueda para zoom · Haz clic en un nodo para abrirlo o inspeccionarlo</div>
+        <div class="graph-actions">
+          <button type="button" id="resetViewBtn" class="btn btn-ghost btn-xs">Centrar grafo</button>
+        </div>
+      </div>
+
+      <aside class="inspector" id="inspector">
+        <div class="inspector-empty">
+          <h3>Inspector de Proyecto</h3>
+          <p>Haz clic en cualquier nodo del grafo (o tarjeta) para ver sus conexiones, estado Git y abrirlo con 1 clic.</p>
+        </div>
+      </aside>
+    </section>
+
+    <section class="cards-section" id="cardsSection">
+      <div class="section-head">
+        <h2>Todos tus proyectos</h2>
+        <span class="muted" id="cardsCount">0 proyectos</span>
+      </div>
+      <div class="cards-grid" id="cardsGrid"></div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
